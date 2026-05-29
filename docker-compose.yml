@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: mesh-db
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: zatifan
+      POSTGRES_PASSWORD: zatifan
+    ports:
+      - "5433:5432"
+    volumes:
+      - mesh_db_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zatifan -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mesh-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: postgres
+      DB_SCHEMA: testapp_mesh
+      DB_USER: zatifan
+      DB_PASSWORD: zatifan
+    ports:
+      - "8080:8080"
+
+volumes:
+  mesh_db_data:
